@@ -1,0 +1,6 @@
+{
+  "name": "Nutri-Whey Performance System",
+  "description": "Système de performance nutritionnelle haut de gamme pour athlètes. Calculez votre apport en protéines, gérez vos shakes personnalisés et optimisez votre récupération.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

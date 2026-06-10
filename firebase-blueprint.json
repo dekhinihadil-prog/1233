@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Données corporelles et cibles de performance d'un athlète Nutri-Whey.",
+      "type": "object",
+      "properties": {
+        "weightKg": {
+          "type": "number",
+          "description": "Poids corporel de l'athlète en kilogrammes."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Taille de l'athlète en centimètres."
+        },
+        "age": {
+          "type": "number",
+          "description": "Âge de l'athlète en années."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["homme", "femme", "autre"],
+          "description": "Genre biologique pour la calibration métabolique."
+        },
+        "activityLevel": {
+          "type": "string",
+          "enum": ["sedentaire", "modere", "intense", "extreme"],
+          "description": "Coefficient d'activité physique hebdomadaire."
+        },
+        "dailyProteinGoal": {
+          "type": "number",
+          "description": "Quantité azotée en grammes ciblée par jour."
+        },
+        "fitnessGoal": {
+          "type": "string",
+          "enum": ["gain_muscle", "perte_poids", "endurance", "sante_generale"],
+          "description": "Objectif athlétique majeur."
+        }
+      },
+      "required": ["weightKg", "heightCm", "age", "gender", "activityLevel", "dailyProteinGoal", "fitnessGoal"]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Rapport quotidien d'apport de nutriments, hydratation et stress sportif.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identifiant unique égal à la date au format YYYY-MM-DD."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Date calendaire locale de référence."
+        },
+        "proteinGrams": {
+          "type": "number",
+          "description": "Total cumulatif de protéines consommées sur la journée."
+        },
+        "calories": {
+          "type": "number",
+          "description": "Total d'énergie active ingérée en calories."
+        },
+        "waterMl": {
+          "type": "number",
+          "description": "Quantité d'eau bue sur la journée."
+        },
+        "activityMinutes": {
+          "type": "number",
+          "description": "Minutes cumulatives d'entraînement physique."
+        },
+        "items": {
+          "type": "array",
+          "description": "Liste bornée de prises individuelles de protéines programmées."
+        }
+      },
+      "required": ["id", "date", "proteinGrams", "calories", "waterMl", "activityMinutes", "items"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "Profile",
+      "description": "Document individuel stockant le profil anthropométrique de chaque athlète."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": "DailyLog",
+      "description": "Sous-collection de suivis quotidiens rattachée dynamiquement à chaque identifiant utilisateur."
+    }
+  }
+}
