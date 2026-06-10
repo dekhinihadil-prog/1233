@@ -15,6 +15,16 @@ import {
   Cloud,
   ArrowRight
 } from 'lucide-react';
+import { 
+  ResponsiveContainer, 
+  AreaChart, 
+  Area, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip as RechartsTooltip, 
+  ReferenceLine 
+} from 'recharts';
 import { Profile, DailyLog } from '../types';
 import { User as FirebaseUser } from 'firebase/auth';
 
@@ -28,6 +38,32 @@ interface DashboardProps {
   user?: FirebaseUser | null;
   onAuthClick?: () => void;
 }
+
+const CustomTooltip = ({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    return (
+      <div className="bg-[#201b11] text-white p-3.5 rounded-xl shadow-lg border border-amber-500/30 text-xs font-sans space-y-1">
+        <p className="font-bold border-b border-white/10 pb-1 mb-1 text-amber-400">
+          {data.dayLabelFull || data.dayLabel}
+        </p>
+        <p className="flex justify-between gap-4 font-medium">
+          <span>Protéines:</span> 
+          <span className="font-black text-[#43A047]">{data.protein} g</span>
+        </p>
+        <p className="flex justify-between gap-4 text-white/70">
+          <span>Objectif:</span> 
+          <span>{data.goal} g</span>
+        </p>
+        <p className="flex justify-between gap-4 text-white/70">
+          <span>Énergie:</span> 
+          <span>{data.calories} kcal</span>
+        </p>
+      </div>
+    );
+  }
+  return null;
+};
 
 export default function Dashboard({ 
   profile, 
@@ -60,6 +96,34 @@ export default function Dashboard({
     waterMl: 0,
     activityMinutes: 0,
     items: []
+  };
+
+  // Generate data for the last 7 days of protein intakes
+  const getChartData = () => {
+    const data = [];
+    const locales = 'fr-FR';
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      
+      const log = logs.find(l => l.date === dateStr);
+      
+      const weekday = d.toLocaleDateString(locales, { weekday: 'short' });
+      const dayNum = d.toLocaleDateString(locales, { day: 'numeric' });
+      const dayLabel = `${weekday} ${dayNum}`;
+      const dayLabelFull = d.toLocaleDateString(locales, { weekday: 'long', day: 'numeric', month: 'long' });
+
+      data.push({
+        date: dateStr,
+        dayLabel,
+        dayLabelFull,
+        protein: log ? log.proteinGrams : 0,
+        goal: profile.dailyProteinGoal,
+        calories: log ? log.calories : 0
+      });
+    }
+    return data;
   };
 
   // Recalculate automatic protein targets safely
@@ -392,6 +456,83 @@ export default function Dashboard({
                   <span className="text-sm font-bold text-[#201b11]">{currentLog.activityMinutes} min</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Suivi historique sur 7 jours */}
+          <div className="bg-white rounded-xl shadow-xs border border-gray-100 p-6 space-y-4" id="protein-trend-chart">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-50 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-[#201b11] flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-[#43A047]" />
+                  Rétrospective Temporelle (7 derniers jours)
+                </h3>
+                <p className="text-xs text-gray-400 mt-1">
+                  Suivez la régularité de votre synthèse et de votre anabolisme musculaire.
+                </p>
+              </div>
+              <div className="flex items-center gap-3 self-end sm:self-auto">
+                <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+                  <span className="w-3 h-1.5 bg-[#43A047]/30 rounded-full border border-[#43A047]"></span>
+                  <span>Apport</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs text-gray-500 font-medium">
+                  <span className="w-3 h-0.5 bg-red-400 inline-block border-t border-dashed border-red-500"></span>
+                  <span>Cible ({profile.dailyProteinGoal}g)</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="h-[240px] w-full pt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={getChartData()}
+                  margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="proteinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="5%" stopColor="#43A047" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#43A047" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+                  <XAxis 
+                    dataKey="dayLabel" 
+                    tickLine={false} 
+                    axisLine={false} 
+                    tick={{ fill: '#827660', fontSize: 10, fontWeight: 500 }}
+                  />
+                  <YAxis 
+                    tickLine={false} 
+                    axisLine={false} 
+                    tick={{ fill: '#827660', fontSize: 10, fontWeight: 500 }}
+                    domain={[0, (dataMax: number) => Math.max(Math.round(profile.dailyProteinGoal * 1.2), dataMax + 10)]}
+                  />
+                  <RechartsTooltip content={<CustomTooltip />} />
+                  <ReferenceLine 
+                    y={profile.dailyProteinGoal} 
+                    stroke="#ef4444" 
+                    strokeDasharray="4 4" 
+                    strokeWidth={1.5}
+                    label={{ 
+                      value: `${profile.dailyProteinGoal}g`, 
+                      position: 'insideBottomRight', 
+                      fill: '#ef4444', 
+                      fontSize: 10, 
+                      fontWeight: 700 
+                    }} 
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="protein"
+                    stroke="#43A047"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#proteinGrad)"
+                    activeDot={{ r: 6, strokeWidth: 0, fill: '#201b11' }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </div>
 
